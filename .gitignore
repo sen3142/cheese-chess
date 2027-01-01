@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.checks/
+*.log
+dist-web/
+release/
+.env*
+!.env.example

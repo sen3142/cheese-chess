@@ -1,0 +1,18 @@
+{
+  "name": "cheese.com · 技能国际象棋",
+  "short_name": "cheese.com",
+  "lang": "zh-CN",
+  "description": "随机棋子技能，好友房间、挑战电脑或同屏对弈。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#17191a",
+  "background_color": "#17191a",
+  "icons": [
+    {
+      "src": "./cheese.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

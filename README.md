@@ -1,67 +1,79 @@
-# cheese.com · 技能国际象棋
+# cheese.com · Skill Chess
 
-这是一款支持好友联机、人机对弈与同屏双人的技能国际象棋游戏。网站发布目录是 `dist-web/`，构建与部署见[上线说明](DEPLOY.md)。直接双击 `dist/index.html` 可离线游玩，棋子、图片、字体、音效和代码已打包进这一个文件。推荐使用近期的 Edge 或 Chrome。
+A chess variant with randomized piece skills. Play a friend online, challenge the computer, or share a board on one device.
 
-## 两个人用不同设备下棋
+## Run the game
 
-1. 主机安装 Node.js 24。把 `release/cheese-online.zip` 完整解压到一个目录。在 Windows 双击 `start-online.cmd`，其他系统在解压目录运行 `npm start`。用源码启动时，请先运行 `npm ci` 和 `npm run build:web`。
-2. 保持主机和服务运行。在同一局域网的两台设备上，打开终端显示的同一个局域网地址，例如 `http://192.168.1.23:8787/`。使用实际地址。不同网络的朋友需要使用双方可访问的同一台服务，见[联机部署说明](DEPLOY.md)。
-3. 房主点「好友对战」，选执子颜色、每方用时，再点「创建房间」。把 6 位房间号发给好友。好友打开同一站点，点「好友对战」，输入房间号并点「加入房间」。通过邀请链接打开时会自动填好房间号。
-4. 白方先行。房间采用镜像对决。服务器统一抽取技能、校验走法、计时和裁定胜负。双方能看棋谱，不能单方面悔棋或重抽。首步后持续计时，查看图鉴或回看棋谱时也会走钟。
-5. 断网后页面会自动重连。可以在原标签页刷新，需允许会话存储。对局中离线超过 3 分钟判负，若棋钟先耗尽则先判超时。主动离开正在进行的棋局视为认输。终局可双方同意再战，换边并重抽技能。
+Use Node.js 24. From the project root, install dependencies, build the site, and start the game server.
 
-房间号只发给好友，第一个输入正确房间号的人会拿到空位。关闭标签页或换设备可能丢失重连凭证。未开局房间最多等 30 分钟，终局后保留 15 分钟。房间在内存中，关闭或重启服务会清空所有房间。联机结束时棋谱保存在本机「我的对局」，原本地棋局仍可继续。
+```sh
+npm ci
+npm run build:web
+npm start
+```
 
-## 第一次下棋
+Open `http://127.0.0.1:8787/` on the host computer. To connect another device on the same local network, open the LAN address printed in the server terminal. For friends on different networks, deploy a server that both players can reach. [Deployment guide](DEPLOY.md)
 
-独自游玩时，点黑方旁的「挑战电脑」。也可从「新对局」选择对手、难度、执子颜色、模式和每方用时。首页默认保留同屏双人，白方先行。
+For a portable release, run `npm run release` and unzip `release/cheese-online.zip` in full. Start it with `npm start`, or double-click `start-online.cmd` on Windows. For offline games, open `dist/index.html` after running `npm run build:offline`. The offline file bundles the code, graphics, font, and sound effects.
 
-试试选中 b1 的马，再点击金色菱形体验本局技能。按住棋子即可查看落点并拖动。松开时以光标或手指所在的格子为准，触屏上棋子浮在指尖上方。拖出棋盘或按 Esc 即可取消。圆点表示普通落点，红圈表示可以吃子，带金色菱形或金框的目标表示技能。再次点击棋子可以取消选中。
+## Play with a friend
 
-桌面端可以右键单击标记格子，按住右键拖动画箭头。重复相同动作可取消单个标记，按 Esc 清空全部标记。标记仅用于当前局面，不会写入棋谱。
+1. Both players open the same game site.
+2. The host selects **Play a Friend**, chooses a color and time control, then clicks **Create Room**.
+3. Share the six-digit room code or invite link. Your friend enters the code under **Play a Friend** and selects **Join**. An invite link fills in the code.
+4. White moves first. The server picks the shared skills, checks moves, runs the clocks after the first move, and decides the result. The clocks keep running while you review moves or read the Piece Guide.
 
-- **镜像对决**为王、后、车、象、马、兵各随机抽取一种形态。每类有三种，全局共 729 种组合。双方使用同一套公开规则，每枚棋子独立记录自己的技能次数。本地第一步落子前，点击「重抽」就能更换这套技能。
-- **经典对弈**使用常规走法，无技能。点击「新对局」可切换模式，也可选择每方 5、10、15、30 分钟或不限时。
-- **人机对弈**可选入门、标准、挑战三档。电脑使用同一套合法走法和技能，在本机的 Web Worker 中计算。悔棋退回到自己上一次走棋前，含电脑已完成的应手。执黑时由电脑先走。仅同屏双人模式启用自动翻转。
-- **我的对局**可继续或回看前 8 局，也可导出当前棋局为 JSON，换设备或换域名后导入。导入时会重放并验证每一步走法。棋局文件包含开局、走法、时钟和结果，不包含个人设置。
-- **棋子图鉴**列出全部 18 种形态。电脑上悬停棋子或技能名称可查看说明。手机竖屏点选棋子后可在棋盘下方查看详情。小屏右上角的菜单可打开图鉴、对局记录和帮助。棋子右下角的小减号表示该棋子的限次技能已经用完。
-- **走棋记录**支持逐步回看，星光图标表示技能。点击「返回当前棋局」继续走棋。悔棋可恢复棋子、技能次数和对应的时钟。
-- **设置**提供四种棋盘配色，可控制移动动画、走法提示、坐标及每手自动翻转。走子、吃子和技能可单独试听，默认音量为 65%。顶部扬声器按钮可快速静音和恢复。
-- **布局**支持桌面收起侧栏。手机竖屏选中棋子时，下方信息区会切换到技能说明。横放手机后，双方时钟和对局控制会移到棋盘右边。
-- **时钟**从第一手落子后开始计时。本地模式下，打开弹窗、回看棋谱或切换到后台会暂停时钟。
+Online games use Skill Chess. You can review moves during the game. Undo and skill rerolls are available in local play. After a game, both players can agree to a rematch with swapped colors and a new set of skills.
 
-## 对局规则
+If you disconnect, the game tries to reconnect. You can refresh the original tab if session storage is available. You forfeit after three minutes offline, or sooner if your clock runs out. Leaving an active game counts as a resignation.
 
-技能和普通走棋各占一手。技能同样要遵守王的安全规则，可吃子的技能能将军。兵升变时获得新棋种对应的形态。复苏主教留在原地，在相邻的上下左右空格复活一名被吃的己方兵，不能复活到第一或第八横线。复活的兵视为移动过，限次技能也视为已使用。
+Share room codes with the people you intend to invite. The first player to enter a valid code takes the open seat. Waiting rooms expire after 30 minutes, and completed rooms stay open for 15 minutes. A server restart clears rooms. Completed game records are saved in **My Games** in your browser.
 
-本地休闲局采用简化裁定。将死、认输与超时判负，逼和、三次重复、五十回合规则及只剩双王自动判和。经典模式还会判断单象、单马对单王以及同色格象等常见子力不足情形。镜像模式的额外技能会改变残局能力，保留其他子力时不自动判子力不足。
+## Play and review games
 
-游戏把当前局、最近 8 局历史和设置保存在本地浏览器。开始新局时，已走过棋或已结束的原局会进入历史列表。另一标签页写入新的进度时，旧页面会提示刷新。隐私模式或禁止本地存储时可能无法保留进度，离线文件、开发站、预览站和正式站各自保存。当前没有账号、自动匹配或云存档。
+Select **Play Computer** to challenge the computer, or **New Game** to choose an opponent, a mode, and a time control. You can play as either color against the computer. Difficulty options are **Easy**, **Standard**, and **Hard**.
 
-## 开发与测试
+Select a piece and then a destination, or drag the piece to its destination. Try selecting the knight on b1 and choosing a square marked with a gold diamond. Dots mark regular moves, red rings mark captures, and gold diamonds or outlines mark skill moves. On a touchscreen, a dragged piece appears just above your finger so the destination stays visible. Drop outside the board or press Esc to cancel a drag.
 
-项目使用 React、TypeScript、Vite 和 Chessground 10.5.0。推荐 Node.js 24。Windows PowerShell 可在项目目录运行以下命令。
+On desktop, right-click to mark a square or right-drag to draw an arrow. Repeat a mark to remove it, or press Esc to clear all marks. Marks are temporary.
 
-| 命令 | 用途 |
+- **Skill Chess** draws one of three forms for each of the six piece types, for 729 possible sets of skills. Both players get the same forms, and one-use skills are tracked per piece. In a local game, select **Reroll** before the first move to choose a new set.
+- **Classic Chess** uses standard moves. Choose 5, 10, 15, or 30 minutes per side, or select **Untimed**. These time controls also apply to Skill Chess.
+- **Piece Guide** covers all 18 forms. Hover over a piece or skill entry on desktop, or select a piece on mobile to see its skill. A small minus sign on a piece means its one-use skill has been spent.
+- **Moves** lets you step through the game. A sparkle marks a skill move. Select **Return to Current Position** to resume play. Undo restores the board, remaining skills, and clocks. Against the computer, it returns to your previous turn.
+- **My Games** keeps up to eight recent games. Export or import a game as JSON to move it between browsers, devices, or site addresses. Imports are replayed to validate each move and include the setup, moves, clocks, and result. Preferences are stored separately.
+- **Settings** offers four board colors, move hints, coordinates, animations, and sound previews. Auto-flip is available for local two-player games. Use the speaker button to mute or unmute.
+- **Clocks** start after the first move. In local play, clocks pause while you review moves, open a dialog, or switch away from the page.
+
+## Rules and saves
+
+Using a skill takes a turn. A skill that can capture can also give check, and a move must leave your own king safe. A promoting pawn gains the selected piece type’s form. The Revival Bishop stays in place and revives a captured friendly pawn on an orthogonally adjacent empty square. Revival is unavailable on the first and last ranks. The revived pawn counts as having moved and has spent any one-use skill.
+
+Checkmate, resignation, and timeouts decide a winner. Stalemate, threefold repetition, the fifty-move rule, and positions with only the two kings are automatic draws. Classic Chess also recognizes standard insufficient-material draws. Skill Chess retains play while pieces with additional moves remain.
+
+The browser stores the current game, recent games, and settings locally. Starting a new game archives a game you played or finished. If another tab updates the active game, reload to continue from the latest position. Each site address and the offline file have separate browser storage. The app currently uses invite rooms for online play and has no accounts, matchmaking, or cloud saves.
+
+## Development
+
+The project uses React, TypeScript, Vite, and Chessground 10.5.0. On Windows PowerShell, `npm.cmd` can be used in place of `npm`.
+
+| Command | Purpose |
 | --- | --- |
-| `npm.cmd ci` | 按锁文件安装依赖 |
-| `npm.cmd start` | 用已经构建的 `dist-web/` 在 8787 端口提供网站和好友房间服务 |
-| `npm.cmd run release` | 构建应用并生成含房间服务的 `release/cheese-online.zip` 和纯静态 `release/cheese-web.zip` |
-| `npm.cmd run dev` | 启动开发服务器，使用终端显示的地址 |
-| `npm.cmd test` | 运行房间服务、规则、电脑走棋、棋谱和存档测试，包括标准初始局面四层走法计数 |
-| `npm.cmd run build` | 检查类型并生成 `dist-web/` 网站版、`dist/index.html` 离线版 |
-| `npm.cmd run build:web` | 仅构建网站版 |
-| `npm.cmd run build:offline` | 仅构建离线版 |
-| `npm.cmd run preview` | 本地预览已构建的网站版 |
-| `npm.cmd run check` | 依次运行单元测试、两种构建及浏览器测试 |
-| `npm.cmd run test:browser` | 构建并用本机 Edge 检查桌面拖放、模拟触屏、音效播放与存档恢复，逐一验证全部 18 种技能，测试两位玩家进房、重连与再战，截图保存到 .checks |
+| `npm ci` | Install the locked dependencies. |
+| `npm run dev` | Start the development server. |
+| `npm run build:web` | Check types and build the website into `dist-web/`. |
+| `npm run build:offline` | Check types and build the standalone offline page. |
+| `npm run build` | Build the web and offline editions. |
+| `npm run preview` | Preview the web build locally. |
+| `npm start` | Serve `dist-web/` and the WebSocket room service. |
+| `npm run release` | Build both editions and create the online and static ZIP packages. |
 
-测试命令需要本机的 `tests/` 目录。GitHub 仓库和站点源码包保留构建与运行所需文件。浏览器测试默认使用 Edge，已安装 Chrome 的环境可以先设置 `$env:BROWSER_CHANNEL = 'chrome'`。
+In a workspace with the local `tests/` directory, `npm test` runs the unit tests, `npm run test:browser` builds and runs browser tests, and `npm run check` runs both. Browser tests use Edge by default. Set `BROWSER_CHANNEL=chrome` to use Chrome. Test screenshots go to `.checks/`.
 
-`server/index.ts` 提供网站，`server/rooms.ts` 负责房间协议和裁定。`src/useRooms.ts` 管理房间连接和恢复，`src/Friends.tsx` 提供建房和加房界面。棋子和技能文案位于 `src/rules.ts`，合法走法和将军判定在 `src/game.ts`，棋谱和存档分别在 `src/match.ts` 与 `src/storage.ts`。电脑走棋的搜索在 `src/computer.ts`，后台任务由 `src/useComputer.ts` 管理。`src/ground.ts` 把引擎的合法走法交给 Chessground 处理点选、拖放和动画。最终局面、换位、复活、升变及技能消耗由原引擎决定。`src/Board.tsx` 展示技能提示和棋盘坐标，并提供键盘操作。音效播放位于 `src/audio.ts`。插画、音效和字体信息见[素材清单](src/media/CREDITS.md)。
+The HTTP and room servers live in `server/index.ts` and `server/rooms.ts`. The game engine and skill definitions are in `src/game.ts` and `src/rules.ts`. The Chessground integration in `src/ground.ts` uses the game engine for legality, skill effects, and outcomes. [Media credits](src/media/CREDITS.md)
 
-## 开源与许可
+## Source and license
 
-本项目使用 Lichess 团队的 [Chessground](https://github.com/lichess-org/chessground)，整体按 [GPL-3.0-or-later](LICENSE) 发布。依赖、字体等保留各自的许可与署名。
+The project is licensed under [GPL-3.0-or-later](LICENSE) and uses [Chessground](https://github.com/lichess-org/chessground), developed by the Lichess team. Dependencies and media retain their own license notices.
 
-在「玩法说明」底部可以下载本版源码和许可文本。网站版将两个文件放在站点根目录，离线版会把它们嵌入单文件中。源码包包含应用代码、资源、构建配置、锁文件、测试和所用 Chessground 源文件副本（`vendor/chessground/`）。解压后在含 `package.json` 的目录按上表运行 `npm ci` 和 `npm run build`。实际构建使用锁文件指定的 npm 依赖。
+Open **How to Play** for **Download Source** and **Licenses and Credits**. The web build serves both files from the site root, and the offline edition embeds them. The source archive includes the app, assets, build configuration, lockfile, and a copy of the corresponding Chessground source under `vendor/chessground/`. From the extracted project root, run `npm ci` and `npm run build` to build it with the locked npm dependencies.

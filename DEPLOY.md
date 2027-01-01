@@ -1,22 +1,34 @@
-# cheese.com 联机与发布说明
+# Deployment Guide
 
-## 启动好友房间
+## Run the room server
 
-使用 Node.js 24。将 `release/cheese-online.zip` 完整解压，保留其中的 `node_modules/ws`。运行 `npm start`，Windows 也可以双击 `start-online.cmd`。此包已包含运行所需的依赖和构建产物。仅主机需要运行服务。其他玩家用浏览器打开同一地址即可。修改代码时请用 `dist-web/cheese-source.zip` 中的完整工程，按下方说明重新构建。
+Use Node.js 24. From the repository root, run `npm ci`, `npm run build:web`, and `npm start`. If you are using the portable package instead, extract all of `release/cheese-online.zip`, including `node_modules/ws`, and run `npm start`. On Windows you can also double-click `start-online.cmd`.
 
-默认服务监听 `0.0.0.0:8787`，页面和 WebSocket 房间服务共用同一端口。局域网内用启动时打印的网卡地址。不要把 `127.0.0.1` 发给另一台设备。若网络启用了客户端隔离或防火墙限制，同一个 Wi-Fi 下也可能无法互访。可在本机用普通窗口和隐私窗口测试。服务进程之间不共享房间，开发、预览和正式端口各自独立。
+The server binds to `0.0.0.0:8787` by default and serves the website and WebSocket endpoint on the same port. Players on the same local network can use the LAN address printed at launch. For a quick test on one machine, use separate browser profiles or a regular and private window. Each server process keeps its own rooms, so both players must use the same host and port.
 
-### 异地小范围测试
+## Play across different networks
 
-如已有双方都能访问的私有网络，可使用主机在该网络中的地址。也可以部署到一台双方能够访问的服务器。直接运行开发服务器或将本地 HTTP 端口暴露到公网会泄露会话信息，请使用受保护的网络或 HTTPS。通过 HTTPS 反向代理运行时，监听本机地址，代理需保留原始 Host 和 Origin，并支持 `/api/room` 的 WebSocket 升级。以已经配好域名的 Caddy 为例，替换下方域名即可。
+Run the Node service on a host that both players can reach. For a hosted deployment, use these settings.
 
-```text
+| Setting | Value |
+| --- | --- |
+| Runtime | Node.js 24 |
+| Root directory | Repository root |
+| Build command | `npm ci --include=dev && npm run build:web` |
+| Start command | `npm start` |
+| Listener | `0.0.0.0` on the host-provided `PORT` |
+
+Open the HTTPS address assigned by your host. The browser connects to the same site over WebSocket at `/api/room`. You can also use a private network that both players already have access to for a small test.
+
+For a self-hosted HTTPS deployment, bind Node to loopback and put it behind a reverse proxy. Preserve the public `Host` and `Origin` for the WebSocket upgrade on `/api/room`. With Caddy, replace `play.example.org` with your domain.
+
+```caddyfile
 play.example.org {
     reverse_proxy 127.0.0.1:8787
 }
 ```
 
-在 PowerShell 中仅监听本机的示例命令如下。
+To bind the Node service to loopback in PowerShell, run the following commands.
 
 ```powershell
 $env:HOST = '127.0.0.1'
@@ -24,30 +36,28 @@ $env:PORT = '8787'
 npm.cmd start
 ```
 
-首版用于好友测试，房间存在单个 Node 进程内。关闭进程、重启服务器和更新程序都会中断对局。等待房间 30 分钟过期，已结束房间保留 15 分钟。服务器最多同时保存 300 个房间，同一来源地址每分钟最多建立 60 次连接。使用反向代理时此限制可能由代理后的全部连接共享。公开运营前需按实际环境评估限流、容量、持久化、访问控制和相关合规要求。房间号是邀请凭据，未提供账号验证。不要分享浏览器会话存储里的座位凭证。
+Rooms live in one Node process. A restart or redeploy ends active games. Waiting rooms expire after 30 minutes, and completed rooms expire after 15 minutes. The server allows up to 300 rooms and 60 new connections per minute per source address. A reverse proxy can cause players to share that connection limit. The first player to enter a valid room code claims the open seat, and reconnecting uses a separate seat credential stored in the browser.
 
-## 仅发布静态文件
+## Publish the static edition
 
-纯静态托管只能运行本地双人和人机玩法。要支持联机，需要另行提供同源的 `/api/room` WebSocket 服务。将 `release/cheese-web.zip` 解压后的内容部署在同一目录，或在支持 ZIP 上传的静态托管服务中直接上传。入口 `index.html` 与 `assets/` 目录在压缩包根部。请保留同目录下的 `cheese-source.zip` 和 `licenses.txt`，它们供访客通过「玩法说明」下载。开发目录、测试截图和 `node_modules` 无需另行上传。用于本地双击的版本单独保存在 `dist/index.html`。
+A static host can serve local two-player and computer games. Online play requires a WebSocket backend on the same origin at `/api/room`.
 
-名称 `cheese.com` 仅用于界面。代码不依赖这个域名。正式发布时，使用你实际控制的域名或托管服务分配的网址，并启用 HTTPS。
+Upload the contents of `release/cheese-web.zip`, or build and publish the `dist-web/` directory. Keep `index.html`, `assets/`, `cheese-source.zip`, and `licenses.txt` together. Players can download the source and notices from **How to Play**. For a standalone offline edition, build and open `dist/index.html`.
 
-## 从源码构建
-
-项目已使用 Node.js 24 在 Windows 下测试。具备自动构建功能的静态托管环境可以使用下列配置。
-
-| 项目 | 设置 |
+| Setting | Value |
 | --- | --- |
-| 工作目录 | 含有 `package.json` 的项目根目录 |
-| 安装命令 | `npm ci` |
-| 构建命令 | `npm run build:web` |
-| 输出目录 | `dist-web` |
-| 入口 | `index.html` |
-| 可选构建环境变量 | `SITE_URL`，公开访问的完整地址，可包含部署子目录 |
+| Project root | The directory containing `package.json` |
+| Install command | `npm ci` |
+| Build command | `npm run build:web` |
+| Publish directory | `dist-web` |
+| Entry page | `index.html` |
+| Optional build variable | `SITE_URL` with the full public site URL |
 
-如已确定公开地址，可在构建前设置 `SITE_URL`，让生成器添加规范链接与分享网址。省略时会保留相对路径，前端可使用根目录或子目录。房间服务始终使用站点根路径 `/api/room`。当前提供的压缩包没有写入任何域名。
+Set `SITE_URL` to add the canonical and sharing URLs. The default build uses relative asset paths. The room endpoint remains at the origin’s root. The cheese.com label is the project name, and you can use an HTTPS address assigned by the host or a domain you control.
 
-在 PowerShell 中复查并预览当前代码可运行以下命令。
+## Build and test
+
+To build and preview from the repository on Windows, run these commands in PowerShell.
 
 ```powershell
 npm.cmd ci
@@ -55,27 +65,29 @@ npm.cmd run build:web
 npm.cmd run preview -- --host 127.0.0.1
 ```
 
-有本机 `tests/` 目录时，可用 `npm.cmd run check` 运行单元测试、两种构建和浏览器测试。浏览器默认使用 Edge，也可设置 `$env:BROWSER_CHANNEL = 'chrome'`。部署所需的类型检查已包含在 `build:web` 中。
+In a workspace with the local `tests/` directory, `npm run check` runs the unit tests, both builds, and browser tests. The browser tests default to Edge. To use Chrome, set `BROWSER_CHANNEL` to `chrome`. The web build includes type checking.
 
-更新代码后，执行 `npm run release` 同时生成联机包和静态包。每次更新联机包后请在没有进行中对局时重启服务。
+Run `npm run release` to create both distribution packages. When updating a running server, wait until active games are over before restarting it.
 
-## 源码和许可
+## Source and licensing
 
-网站采用 Lichess 团队的 [Chessground](https://github.com/lichess-org/chessground#license)，本项目按 GPL-3.0-or-later 发布。每次发布或回滚都应同时提供对应版本的源码和许可。构建插件 `sourceBundle.ts` 负责生成源码包及署名文件。增加新模块目录或更改素材位置时，更新打包清单，并确认解压后的源码能单独安装和构建。请勿在前端代码中存放密钥或隐私数据。
+The app uses [Chessground](https://github.com/lichess-org/chessground#license) from the Lichess team and is distributed under GPL-3.0-or-later. Include the matching source archive and license notices with every deployment and rollback.
 
-## 托管设置与回滚
+The build plugin `sourceBundle.ts` generates the source archive and notices. Update its file list when moving required assets or adding new source directories. Verify that the extracted source can install dependencies and build independently.
 
-- `web/_headers` 会复制到发布目录。若托管服务支持此文件，可以使用其中的响应头规则。其他服务可在控制台按需配置。子目录部署时，将规则中的路径匹配到实际入口及资源目录。
-- 首页、源码包和许可文本建议使用 `Cache-Control: no-cache`。仅对带内容哈希的 `assets/` 文件设置长期缓存。更新时同时切换整套文件，或先上传资源再更新首页，并保留上一版资源供未刷新的页面使用。
-- 电脑走棋会启动浏览器 Worker。自定义内容安全策略时要保留 `worker-src` 中的 `blob:`，以免浏览器限制计算线程。音效、字体、图片和脚本均使用站内文件。`style-src-attr` 中的哈希允许 Chessground 箭头图层使用固定的 `color-scheme:light only` 样式。升级棋盘组件后，运行浏览器测试复查策略。
-- 保留上一版完整发布包。若更新后出现白屏、资源错误或无法落子，恢复上一版文件并刷新入口页缓存。重要棋局可先在「我的对局」导出。
+## Caching and rollback
 
-## 公开之前的实机检查
+- On hosts that support a `_headers` file, apply the rules copied from `web/_headers`. Otherwise, configure the equivalent responses with your host. Adjust the paths when serving the app under a subdirectory.
+- Use `Cache-Control: no-cache` for the entry page, source archive, and license notices. Use long-lived caching only for content-hashed assets. Deploy the complete build together, or upload assets before updating the entry page and keep the previous assets available for open tabs.
+- Keep `blob:` in the content security policy’s `worker-src` so the computer opponent can start its Web Worker. The hash in `style-src-attr` permits the fixed `color-scheme:light only` style Chessground uses for arrow overlays. Retest the policy after upgrading Chessground.
+- Keep a complete copy of the previous build. If a deployment breaks the page, asset loading, or moves, restore that build and refresh the entry page cache. Players can export important games through **My Games**.
 
-1. 用不同的浏览器打开同一个联机站点，创建、加入房间并走棋，检查双方棋盘、技能和时钟。刷新任意一端，确认能回到正确座位。用电脑和实际手机访问预发布网址。确认首屏棋盘完整，图标、字体和音效加载正常，竖屏和横屏均能拖放。
-2. 选择「挑战电脑」，分别执白和执黑，试一次技能、悔棋和切换应用。确认恢复后电脑只走一步。
-3. 走几步后刷新页面，再新开一局。从「我的对局」恢复上一局，核对棋盘、计时和技能消耗。再测试导出与导入。
-4. 从「玩法说明」下载本版源码和许可，确认文件均可打开。
-5. 确认首页和资源没有请求失败、脚本报错或策略拦截。需要更换域名时，先导出要保留的棋局，在新网址导入。浏览器不会在不同来源间共享存档。
+## Verify a deployment
 
-游戏本身没有接入广告、用户跟踪或第三方分析服务。主机日志、域名解析及证书配置取决于实际托管环境。
+1. Use two separate browser sessions on the deployed site. Create and join a room, play a regular move and a skill move, and check that both boards and clocks agree. Refresh either tab and verify that it rejoins the correct seat.
+2. On a desktop browser and a real phone, check board rendering, sound, and dragging. Test both phone orientations.
+3. Choose **Play Computer** and try both colors. Check that a skill, an undo, and switching away and back leave the expected position and turn.
+4. Make a few moves, refresh, and start a new game. Restore the previous game under **My Games**, then test exporting and importing it.
+5. In **How to Play**, download the source and license notices. Check the browser console and network panel for failed requests, script errors, or policy blocks.
+
+Browser storage is tied to the site’s origin. Export any games you want to keep before changing the site address and import them at the new address. The game includes no ads, tracking, or third-party analytics. Host logs, DNS, and certificates depend on the hosting setup.

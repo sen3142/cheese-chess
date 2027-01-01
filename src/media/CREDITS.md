@@ -1,20 +1,19 @@
-# cheese.com 素材清单
+# Media Credits
 
-## 棋子与站标
+## Chess pieces and logo
 
-棋盘与图鉴共用 [Pieces.tsx](../Pieces.tsx) 中绘制的六种 SVG 棋子。站标使用 [cheese.svg](../cheese.svg)。
+The board and Piece Guide use the six SVG piece designs in [Pieces.tsx](../Pieces.tsx). The site logo is [cheese.svg](../cheese.svg).
 
-## 落子音效
+## Sound effects
 
-使用 Sound 生成木棋碰撞和玻璃轻响的原始音效。剪辑后做了滤波、分层混合、音量平衡与淡入淡出，保存为 32 kHz 单声道 PCM WAV。游戏内的播放和混音逻辑位于 [audio.ts](../audio.ts)。
+Sound generated the original wooden chess-piece impacts and glass tones. The samples were filtered, layered, leveled, and faded, then saved as 32 kHz mono PCM WAV files. Playback and mixing are in [audio.ts](../audio.ts).
 
-| 文件 | 使用场景 |
+| Files | Use |
 | --- | --- |
-| `light.wav`、`step.wav`、`heavy.wav` | 三种轻重不同的木质落子声，普通走子按顺序轮换，易位时分两次播放 |
-| `strike.wav`、`take.wav` | 两种短促的吃子碰撞声 |
-| `glint.wav`、`glass.wav` | 发动技能、升变、将军和终局提示 |
+| `light.wav`, `step.wav`, `heavy.wav` | Three wooden sounds alternate on regular moves. Castling plays two impacts. |
+| `strike.wav`, `take.wav` | Two short impacts for captures. |
+| `glint.wav`, `glass.wav` | Skill moves, promotion, check, and game-end cues. |
 
-## 字体
+## Font
 
-- [nunito.woff2](./nunito.woff2) 使用 Nunito 可变字体的拉丁字母和数字，见 [Nunito 许可](./OFL-nunito.txt)。
-Nunito 来自 Fontsource，许可文本随离线文件一起打包。
+The variable [Nunito font](./nunito.woff2) comes from Fontsource. Its [license](./OFL-nunito.txt) ships with the web and offline editions.

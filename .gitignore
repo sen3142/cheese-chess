@@ -7,6 +7,11 @@ release/
 .env*
 !.env.example
 
+# Local Chinese documentation.
+/README.zh-CN.md
+/DEPLOY.zh-CN.md
+/src/media/CREDITS.zh-CN.md
+
 # Local test suite and assets from the previous interface.
 /tests/
 /src/assets/

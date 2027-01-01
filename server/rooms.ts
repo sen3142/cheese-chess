@@ -84,7 +84,7 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
   }
   function expire(r: Room, t: number) {
     if (r.match.result) {
-      if (t - r.since >= 15 * minute) remove(r, '对局已结束，房间已关闭。')
+      if (t - r.since >= 15 * minute) remove(r, 'The game ended and the room is closed.')
       return
     }
     const disconnected = sides.filter((s) => r.seats[s]?.lost !== undefined)
@@ -93,15 +93,15 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
         t - r.since >= 30 * minute ||
         (disconnected.length && t - r.seats[disconnected[0]]!.lost! >= grace)
       )
-        remove(r, '房间已过期，请重新创建。')
+        remove(r, 'This room expired. Create a new room.')
       return
     }
     const turn = last(r).pos.turn
     const timeout = r.match.minutes && r.match.frames.length > 1 ? r.since + r.clock[turn] : Infinity
     const lost = disconnected.sort((a, b) => r.seats[a]!.lost! - r.seats[b]!.lost!)[0]
     const forfeit = lost ? r.seats[lost]!.lost! + grace : Infinity
-    if (t >= timeout && timeout <= forfeit) finish(r, turn, '超时', timeout)
-    else if (t >= forfeit) finish(r, lost, '断线超时', forfeit)
+    if (t >= timeout && timeout <= forfeit) finish(r, turn, 'Time expired', timeout)
+    else if (t >= forfeit) finish(r, lost, 'Disconnect timeout', forfeit)
   }
   function connect(socket: WebSocket) {
     socket.on('error', () => socket.terminate())
@@ -139,8 +139,8 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
       if (!room) {
         if (req.type === 'create') {
           if ((req.side !== 'w' && req.side !== 'b') || !roomTimes.includes(req.minutes as number))
-            return close(socket, '创建参数无效。')
-          if (rooms.size >= 300) return close(socket, '服务器房间已满，请稍后再试。')
+            return close(socket, 'Invalid room settings.')
+          if (rooms.size >= 300) return close(socket, 'The server is full. Try again shortly.')
           let code: string
           do {
             code = String(randomInt(100000, 1000000))
@@ -161,19 +161,22 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
           const r =
             typeof req.code === 'string' && roomCode.test(req.code) ? rooms.get(req.code) : undefined
           if (r) expire(r, t)
-          if (!r || rooms.get(r.code) !== r) return close(socket, '房间不存在或已过期，请核对房间号。')
+          if (!r || rooms.get(r.code) !== r)
+            return close(socket, 'Room not found or expired. Check the room code.')
           if (req.type === 'join') {
-            if (ready(r) || r.match.result) return close(socket, '房间已满，请让好友重新创建。')
+            if (ready(r) || r.match.result)
+              return close(socket, 'This room is full. Ask your friend to create a new room.')
             const side = r.seats.w ? 'b' : 'w'
-            if (!live(r.seats[opposite(side)])) return close(socket, '房主暂时离线，请稍后重试。')
+            if (!live(r.seats[opposite(side)]))
+              return close(socket, 'The host is offline. Try again shortly.')
             seat = makeSeat()
             r.seats[side] = seat
             r.since = t
           } else if (req.type === 'resume') {
             seat = Object.values(r.seats).find((s) => !!s.ticket && s.ticket === req.ticket)
-            if (!seat) return close(socket, '座位已失效，请重新加入。')
-            if (seat.socket) close(seat.socket, '此座位已在其他页面打开。')
-          } else return close(socket, '请先创建或加入房间。')
+            if (!seat) return close(socket, 'Your seat expired. Join again.')
+            if (seat.socket) close(seat.socket, 'Your seat is open in another tab.')
+          } else return close(socket, 'Create or join a room first.')
           room = r
         }
         clearTimeout(deadline)
@@ -187,8 +190,8 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
       expire(r, t)
       if (!rooms.has(r.code)) return
       if (req.type === 'leave') {
-        if (!ready(r)) return remove(r, '房间已关闭。')
-        if (!r.match.result) finish(r, side, '认输', t)
+        if (!ready(r)) return remove(r, 'The room is closed.')
+        if (!r.match.result) finish(r, side, 'Resignation', t)
         seat.ticket = ''
         seat.socket = undefined
         r.again = null
@@ -196,10 +199,10 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
         return socket.close(1000)
       }
       const reject = (reason: string) => notify(r, side, reason)
-      if (!ready(r)) return reject('等待好友加入后才能走棋。')
-      if (req.round !== r.round) return reject('棋局已更新。')
+      if (!ready(r)) return reject('Wait for your friend to join before moving.')
+      if (req.round !== r.round) return reject('The game has changed.')
       if (req.type === 'again' && r.match.result) {
-        if (!live(r.seats[opposite(side)])) return reject('好友暂时离线。')
+        if (!live(r.seats[opposite(side)])) return reject('Your friend is offline.')
         if (!r.again || r.again === side) r.again = r.again === side ? null : side
         else {
           r.match = start(r.match.minutes, true, r.match)
@@ -211,14 +214,14 @@ export function attachRooms(server: Server, now = () => Math.floor(performance.n
         }
         return notify(r)
       }
-      if (r.match.result) return reject('本局已结束。')
-      if (req.type === 'resign') return finish(r, side, '认输', t)
+      if (r.match.result) return reject('This game has ended.')
+      if (req.type === 'resign') return finish(r, side, 'Resignation', t)
       if (req.type !== 'move' || req.ply !== r.match.frames.length - 1 || last(r).pos.turn !== side)
-        return reject('请等待你的回合。')
+        return reject('Wait for your turn.')
       const move = legal(last(r).pos).find(
         (m) => m.from === req.from && m.to === req.to && m.promotion === req.promotion,
       )
-      if (!move) return reject('走法无效，已恢复当前局面。')
+      if (!move) return reject('Illegal move. The board has been restored.')
       r.clock = remaining(r, t)
       r.since = t
       r.match = advance(r.match, move, r.clock)

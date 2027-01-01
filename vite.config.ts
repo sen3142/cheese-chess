@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8')
-const licenses = ['nunito', 'noto'].map((id) => read('./src/media/OFL-' + id + '.txt')).join('\n\n')
+const licenses = read('./src/media/OFL-nunito.txt')
 
 function website(): Plugin {
   const origin = process.env.SITE_URL ? new URL(process.env.SITE_URL) : null
@@ -19,7 +19,7 @@ function website(): Plugin {
       origin.search ||
       origin.hash)
   ) {
-    throw new Error('SITE_URL 应为网站的公开地址，不含查询参数、锚点或账号。')
+    throw new Error('SITE_URL must be a public site URL without a query, fragment, or credentials.')
   }
   if (origin && !origin.pathname.endsWith('/')) origin.pathname += '/'
   return {

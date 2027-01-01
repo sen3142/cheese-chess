@@ -4,16 +4,9 @@
   font-weight: 200 1000;
   font-display: swap;
 }
-@font-face {
-  font-family: BoardHan;
-  src: url('./media/han.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
-  font-family: Nunito, BoardHan, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: Nunito, system-ui, sans-serif;
   --paper: #17191a;
   --ink: #eff3ef;
   --muted: #a8b1ac;
@@ -1049,6 +1042,7 @@ h2 {
   font-size: 21px;
   text-align: center;
   margin-bottom: 22px;
+  padding-inline: 22px;
 }
 h3 {
   font-size: 16px;
@@ -1974,7 +1968,17 @@ button[aria-checked='true'] .switch:after {
   }
   .actions .primary,
   .friend-button {
+    font-size: 12px;
+  }
+  .power-content strong,
+  .setup .opponents button {
     font-size: 13px;
+  }
+  .setup .opponents button {
+    gap: 5px;
+  }
+  .setup .opponents svg {
+    width: 16px;
   }
   .banner p {
     font-size: 12px;

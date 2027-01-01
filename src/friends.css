@@ -38,7 +38,7 @@
   flex: 1;
   font:
     700 23px Nunito,
-    BoardHan,
+    system-ui,
     sans-serif;
   border: 1px solid var(--border);
   border-radius: 10px;

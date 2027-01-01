@@ -20,7 +20,8 @@ const types: Record<string, string> = {
 }
 export function gameServer() {
   const dist = fileURLToPath(new URL('../dist-web/', import.meta.url))
-  if (!existsSync(resolve(dist, 'index.html'))) throw new Error('先运行 npm run build:web 生成网站文件。')
+  if (!existsSync(resolve(dist, 'index.html')))
+    throw new Error('Run npm run build:web to build the website first.')
   const files = new Map<string, Buffer>()
   for (const file of readdirSync(dist, { recursive: true, withFileTypes: true })) {
     if (!file.isFile() || !types[extname(file.name)]) continue
@@ -70,6 +71,6 @@ if (import.meta.main) {
             .map((n) => n!.address)
         : [host]
     for (const address of addresses) console.log('cheese.com   http://' + address + ':' + port + '/')
-    console.log('保持此窗口运行。按 Ctrl+C 可停止服务并关闭房间。')
+    console.log('Keep this window open. Press Ctrl+C to stop the server and close its rooms.')
   })
 }

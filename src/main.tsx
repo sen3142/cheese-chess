@@ -26,6 +26,7 @@ import { names, type Kind } from './rules'
 import {
   advance,
   levels,
+  moveCount,
   undoCount,
   type Computer,
   type Frame,
@@ -56,16 +57,16 @@ import './style.css'
 import './friends.css'
 
 const titles = {
-  friends: '好友对战',
-  leave: '离开房间',
-  library: '我的对局',
-  guide: '棋子图鉴',
-  help: '玩法说明',
-  setup: '新对局',
-  settings: '对局设置',
-  resign: '确认认输',
-  promotion: '选择升变棋子',
-  end: '对局结束',
+  friends: 'Play a Friend',
+  leave: 'Leave Room',
+  library: 'My Games',
+  guide: 'Piece Guide',
+  help: 'How to Play',
+  setup: 'New Game',
+  settings: 'Settings',
+  resign: 'Confirm Resignation',
+  promotion: 'Promote Pawn',
+  end: 'Game Over',
 }
 type Dialog = keyof typeof titles
 
@@ -120,7 +121,8 @@ function App({ network }: { network: Network }) {
   const previousSave = useRef<string | null>(null)
   const failed = useRef(false)
   function failedSave() {
-    if (!failed.current) notify('无法保存进度。请检查浏览器的存储权限和剩余空间。')
+    if (!failed.current)
+      notify('Could not save your game. Check your browser’s storage permissions and available space.')
     failed.current = true
   }
   useEffect(() => {
@@ -193,7 +195,7 @@ function App({ network }: { network: Network }) {
       if (Math.ceil(next[turn] / 1000) !== Math.ceil(clock.current[turn] / 1000)) putTime(next)
       if (!next[turn]) {
         clearInterval(timer)
-        end({ winner: opposite(turn), reason: '超时' })
+        end({ winner: opposite(turn), reason: 'Time expired' })
       }
     }, 100)
     return () => {
@@ -262,7 +264,7 @@ function App({ network }: { network: Network }) {
     show(null)
   }
   const againLabel =
-    room && room.again === room.side ? '取消再战邀请' : room?.again ? '接受再战' : '再来一局'
+    room && room.again === room.side ? 'Cancel Rematch Request' : room?.again ? 'Accept Rematch' : 'Rematch'
 
   function clear() {
     select(null)
@@ -339,7 +341,7 @@ function App({ network }: { network: Network }) {
     if (!canPlay || (room && (busy || turn !== room.side))) return
     const nextClock = remaining()
     if (!room && match.minutes && nextClock[turn] === 0) {
-      end({ winner: opposite(turn), reason: '超时' })
+      end({ winner: opposite(turn), reason: 'Time expired' })
       return
     }
     if (options.length > 1) {
@@ -382,30 +384,30 @@ function App({ network }: { network: Network }) {
     const isComputer = computer?.side === side
     const status =
       room && !match.result && !connected && side === room.side
-        ? '重连中'
+        ? 'Reconnecting'
         : room && !match.result && side !== room.side && !room.peer
           ? room.ready
-            ? '已断线'
-            : '等待加入'
+            ? 'Disconnected'
+            : 'Waiting'
           : active
             ? isComputer
-              ? '思考中'
+              ? 'Thinking'
               : checked
-                ? '被将军'
-                : '行动中'
+                ? 'In check'
+                : 'To move'
             : winner
-              ? '获胜'
+              ? ' wins'
               : ''
     return (
       <Player
         {...{ side, frame, active, status }}
         name={
           room
-            ? (room.side === side ? '你' : '好友') + ' · ' + sideName(side)
+            ? (room.side === side ? 'You' : 'Friend') + ' · ' + sideName(side)
             : computer
               ? isComputer
-                ? '电脑 · ' + levels[computer.level]
-                : '你 · ' + sideName(side)
+                ? 'Computer · ' + levels[computer.level]
+                : 'You · ' + sideName(side)
               : undefined
         }
         challenge={!room && !computer && side === 'b' && !last && canPlay ? () => setup(true) : undefined}
@@ -415,28 +417,28 @@ function App({ network }: { network: Network }) {
     )
   }
   const result = match.result
-  const outcome = result?.winner ? sideName(result.winner) + '获胜' : '和棋'
+  const outcome = result?.winner ? sideName(result.winner) + ' wins' : 'Draw'
   const mobileInfo = selected !== null && unit
   const links = (
     <>
-      <button aria-label="棋子图鉴" title="棋子图鉴" onClick={() => inspect(focus ?? 'k')}>
+      <button aria-label="Piece Guide" title="Piece Guide" onClick={() => inspect(focus ?? 'k')}>
         <BookOpen />
-        <span>棋子图鉴</span>
+        <span>Piece Guide</span>
       </button>
       {room ? (
-        <button aria-label="房间信息" title="房间信息" onClick={() => show('friends')}>
+        <button aria-label="Room Details" title="Room Details" onClick={() => show('friends')}>
           <UsersRound />
-          <span>房间信息</span>
+          <span>Room Details</span>
         </button>
       ) : (
-        <button aria-label="我的对局" title="我的对局" onClick={() => show('library')}>
+        <button aria-label="My Games" title="My Games" onClick={() => show('library')}>
           <Archive />
-          <span>我的对局</span>
+          <span>My Games</span>
         </button>
       )}
-      <button aria-label="玩法说明" title="玩法说明" onClick={() => show('help')}>
+      <button aria-label="How to Play" title="How to Play" onClick={() => show('help')}>
         <CircleHelp />
-        <span>玩法说明</span>
+        <span>How to Play</span>
       </button>
     </>
   )
@@ -447,8 +449,8 @@ function App({ network }: { network: Network }) {
         <div className="bar">
           <button
             className="brand"
-            aria-label="对弈"
-            title="返回对弈"
+            aria-label="Game"
+            title="Back to Game"
             onClick={() => {
               seek(last)
               setHistory(!loadout)
@@ -460,28 +462,33 @@ function App({ network }: { network: Network }) {
               cheese<span>.com</span>
             </div>
           </button>
-          <nav aria-label="主菜单">{links}</nav>
+          <nav aria-label="Main Menu">{links}</nav>
           <div className="tools">
             <button
               className="icon"
               onClick={() => toggle('sound')}
-              aria-label={prefs.sound ? '关闭音效' : '开启音效'}
-              title={prefs.sound ? '关闭音效' : '开启音效'}
+              aria-label={prefs.sound ? 'Mute Sound' : 'Unmute Sound'}
+              title={prefs.sound ? 'Mute Sound' : 'Unmute Sound'}
             >
               {prefs.sound ? <Volume2 /> : <VolumeX />}
             </button>
-            <button className="icon" aria-label="设置" title="设置" onClick={() => show('settings')}>
+            <button
+              className="icon"
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => show('settings')}
+            >
               <SettingsIcon />
             </button>
             <button
               className="icon collapse"
-              title={compact ? '展开侧栏' : '收起侧栏'}
-              aria-label={compact ? '展开侧栏' : '收起侧栏'}
+              title={compact ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              aria-label={compact ? 'Expand Sidebar' : 'Collapse Sidebar'}
               onClick={() => setCompact(!compact)}
             >
               {compact ? <PanelRightOpen /> : <PanelRightClose />}
             </button>
-            <button className="icon menu-trigger" aria-label="菜单" popoverTarget="quick-links">
+            <button className="icon menu-trigger" aria-label="Menu" popoverTarget="quick-links">
               <Menu />
             </button>
             <div
@@ -497,7 +504,7 @@ function App({ network }: { network: Network }) {
         </div>
       </header>
       <main className={compact ? 'compact' : ''} data-theme={prefs.board}>
-        <section className="table" aria-label="对弈区">
+        <section className="table" aria-label="Play Area">
           {player(flipped ? 'w' : 'b')}
           <Board
             {...{ frame, flipped, prefs, selected, moves, preview, checked }}
@@ -510,7 +517,7 @@ function App({ network }: { network: Network }) {
           {player(flipped ? 'b' : 'w')}
           {review !== null && (
             <button className="resume" onClick={() => seek(last)}>
-              棋谱回看 · 返回当前棋局
+              Return to Current Position
             </button>
           )}
         </section>
@@ -525,12 +532,12 @@ function App({ network }: { network: Network }) {
                   <strong>
                     {form?.name || names[unit.kind]}
                     {form && (
-                        <small className={form.once && !unit.spent ? 'once' : ''}>
-                        {unit.spent ? '技能已用' : form.once ? '限一次' : '常驻'}
+                      <small className={form.once && !unit.spent ? 'once' : ''}>
+                        {unit.spent ? 'Used' : form.once ? 'Once' : 'Reusable'}
                       </small>
                     )}
                   </strong>
-                  <span>{form?.summary || '查看基础走法'}</span>
+                  <span>{form?.summary || 'View standard moves'}</span>
                 </span>
                 <ChevronRight className="chev" />
               </button>
@@ -545,10 +552,10 @@ function App({ network }: { network: Network }) {
                   seek(last)
                 }}
               >
-                {loadout ? '本局技能' : '基础走法'}
+                {loadout ? 'Skills' : 'Pieces'}
               </button>
               <button aria-pressed={history} onClick={() => setHistory(true)}>
-                走棋记录
+                Moves
               </button>
             </div>
             {history ? (
@@ -565,19 +572,21 @@ function App({ network }: { network: Network }) {
           <div className={'actions' + (canConnect && !room ? ' with-friends' : '')}>
             {result && (
               <button className="outcome" onClick={() => show('end')}>
-                {room?.again && room.again !== room.side ? '好友邀请再战' : result.reason + ' · ' + outcome}
+                {room?.again && room.again !== room.side
+                  ? 'Rematch requested'
+                  : result.reason + ' · ' + outcome}
               </button>
             )}
             <div className="controls">
               {room ? (
                 <button onClick={exitRoom}>
                   <LogOut />
-                  离开
+                  Leave
                 </button>
               ) : (
                 <button onClick={undo} disabled={!undoSteps || review !== null || stale}>
                   <Undo2 />
-                  悔棋
+                  Undo
                 </button>
               )}
               <button
@@ -587,26 +596,26 @@ function App({ network }: { network: Network }) {
                 }}
               >
                 <RefreshCw />
-                翻转
+                Flip
               </button>
               <button disabled={!canPlay || busy} onClick={() => show('resign')}>
                 <Flag />
-                认输
+                Resign
               </button>
             </div>
             {room ? (
               <button
                 className="primary room-button"
-                aria-label={'房间 ' + room.code}
+                aria-label={'Room ' + room.code}
                 onClick={() => show('friends')}
               >
                 <Radio />
                 <span>
                   {!connected ? (
-                    '重连中'
+                    'Reconnecting'
                   ) : (
                     <>
-                      <small>房间 </small>
+                      <small>Room </small>
                       {room.code}
                     </>
                   )}
@@ -616,12 +625,12 @@ function App({ network }: { network: Network }) {
               <div className="launch-actions">
                 <button className="primary" onClick={() => setup()}>
                   <Plus />
-                  新对局
+                  New Game
                 </button>
                 {canConnect && (
                   <button className="friend-button" onClick={() => show('friends')}>
                     <UsersRound />
-                    好友对战
+                    Play a Friend
                   </button>
                 )}
               </div>
@@ -632,7 +641,7 @@ function App({ network }: { network: Network }) {
       {network.error && dialog !== 'friends' && (
         <div className="notice" role="alert">
           {network.error}
-          <button aria-label="关闭提示" onClick={network.dismiss}>
+          <button aria-label="Dismiss Message" onClick={network.dismiss}>
             <X />
           </button>
         </div>
@@ -640,36 +649,43 @@ function App({ network }: { network: Network }) {
       {notice && !stale && (
         <div className="notice" role="status">
           {notice}
-          <button aria-label="关闭提示" onClick={() => notify(undefined)}>
+          <button aria-label="Dismiss Message" onClick={() => notify(undefined)}>
             <X />
           </button>
         </div>
       )}
       {stale && (
-        <Modal title="棋局已更新" onClose={() => location.reload()}>
-          <p>另一个标签页更新了本机棋局。请载入最新进度后继续。</p>
+        <Modal title="Game Updated" onClose={() => location.reload()}>
+          <p>Another tab updated this game. Load the latest position to continue.</p>
           <button className="primary" onClick={() => location.reload()}>
-            载入最新棋局
+            Load Latest Position
           </button>
         </Modal>
       )}
       {dialog && !stale && (
         <Modal
           key={dialog + (network.invite ?? '')}
-          title={dialog === 'friends' && room ? (room.ready ? '房间信息' : '邀请好友') : titles[dialog]}
+          title={
+            dialog === 'friends' && room
+              ? room.ready
+                ? 'Room Details'
+                : 'Invite a Friend'
+              : titles[dialog]
+          }
           onClose={closeDialog}
         >
           {dialog === 'friends' && <Friends network={network} exit={exitRoom} />}
           {dialog === 'leave' && (
             <>
               <p>
-                {connected ? '离开正在进行的对局将视为认输。' : '连接已断开，离开后将无法在此页面重连。'}
-                确认离开吗？
+                {connected
+                  ? 'Leaving the game counts as a resignation.'
+                  : 'You are disconnected. If you leave, you cannot rejoin from this tab.'}
               </p>
               <div className="confirm">
-                <button onClick={() => show(null)}>继续对局</button>
+                <button onClick={() => show(null)}>Keep Playing</button>
                 <button className="danger-button" onClick={network.leave}>
-                  确认离开
+                  Confirm Leave
                 </button>
               </div>
             </>
@@ -696,10 +712,10 @@ function App({ network }: { network: Network }) {
           {dialog === 'resign' && (
             <>
               <p>
-                {sideName(resigning)}确定要认输吗？本局将由{sideName(opposite(resigning))}获胜。
+                Resign as {sideName(resigning)}? {sideName(opposite(resigning))} will win.
               </p>
               <div className="confirm">
-                <button onClick={() => show(null)}>继续对局</button>
+                <button onClick={() => show(null)}>Keep Playing</button>
                 <button
                   className="danger-button"
                   disabled={busy || (!!room && !connected)}
@@ -707,10 +723,10 @@ function App({ network }: { network: Network }) {
                     if (room) {
                       network.resign()
                       show(null)
-                    } else end({ winner: opposite(resigning), reason: '认输' })
+                    } else end({ winner: opposite(resigning), reason: 'Resignation' })
                   }}
                 >
-                  确认认输
+                  Confirm Resignation
                 </button>
               </div>
             </>
@@ -720,18 +736,18 @@ function App({ network }: { network: Network }) {
               <Trophy size={50} />
               <h3>{outcome}</h3>
               <p>
-                {result.reason} · 共 {last} 步
+                {result.reason} · {moveCount(last)}
               </p>
               {room ? (
                 <>
                   <p>
                     {room.again === room.side
-                      ? '已邀请好友，等待回应。'
+                      ? 'Rematch requested. Waiting for your friend.'
                       : room.again
-                        ? '好友邀请你再来一局。'
+                        ? 'Your friend requested a rematch.'
                         : room.peer
-                          ? '再战将交换黑白方，并重新抽取技能。'
-                          : '好友已离开。'}
+                          ? 'You’ll switch colors and get a new set of skills.'
+                          : 'Your friend left the room.'}
                   </p>
                   <button
                     className="primary"
@@ -742,13 +758,13 @@ function App({ network }: { network: Network }) {
                     {againLabel}
                   </button>
                   <button className="leave-link" onClick={network.leave}>
-                    离开房间
+                    Leave Room
                   </button>
                 </>
               ) : (
                 <button className="primary" onClick={() => setup()}>
                   <Plus />
-                  新对局
+                  New Game
                 </button>
               )}
               <button
@@ -757,7 +773,7 @@ function App({ network }: { network: Network }) {
                   show(null)
                 }}
               >
-                查看棋谱
+                Review Moves
               </button>
             </div>
           )}
@@ -771,10 +787,10 @@ function Root() {
   const { room } = network
   if (network.restoring)
     return (
-      <Modal title="正在重新连接房间" onClose={network.leave}>
-        <p>正在获取最新棋局和计时…</p>
+      <Modal title="Reconnecting to Room" onClose={network.leave}>
+        <p>Loading the latest position and clocks…</p>
         <button className="primary" onClick={network.leave}>
-          返回本地对局
+          Back to Local Game
         </button>
       </Modal>
     )

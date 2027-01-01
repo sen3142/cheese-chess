@@ -17,6 +17,4 @@
 ## 字体
 
 - [nunito.woff2](./nunito.woff2) 使用 Nunito 可变字体的拉丁字母和数字，见 [Nunito 许可](./OFL-nunito.txt)。
-- [han.woff2](./han.woff2) 从 Noto Sans SC 可变字体按项目用字提取，见 [Noto Sans SC 许可](./OFL-noto.txt)。未收录的字符会使用系统字体。
-
-两款字体均来自 Fontsource，许可文本也随离线文件一起打包。
+Nunito 来自 Fontsource，许可文本随离线文件一起打包。

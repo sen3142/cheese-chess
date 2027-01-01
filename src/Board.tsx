@@ -35,22 +35,25 @@ export function Player({
       {challenge && (
         <button type="button" className="challenge" onClick={challenge}>
           <Bot />
-          挑战电脑
+          Play Computer
         </button>
       )}
       {status && (
         <span className="status" role="status">
           <i />
-          {status === '行动中' ? '走棋中' : status}
+          {status}
         </span>
       )}
-      <div className="captures" aria-label={'已吃棋子 ' + captures.map((t) => names[t.kind]).join('、')}>
+      <div
+        className="captures"
+        aria-label={'Captured pieces: ' + captures.map((t) => names[t.kind]).join(', ')}
+      >
         {captures.map((u, i) => (
           <Piece key={i} {...u} />
         ))}
       </div>
       <div className={'timer ' + side + ' ' + (timed && ms <= 30000 ? 'urgent' : '')}>
-        {timed ? format(ms) : <InfinityIcon aria-label="不限时" />}
+        {timed ? format(ms) : <InfinityIcon aria-label="Untimed" />}
       </div>
     </div>
   )
@@ -88,7 +91,7 @@ export function Board(props: BoardProps) {
           </span>
         ))}
       </div>
-      <div ref={host} className="board cg-wrap" role="group" aria-label="棋盘" />
+      <div ref={host} className="board cg-wrap" role="group" aria-label="Chessboard" />
       {/* Keep keyboard navigation, skill markers and descriptions in the same
         board as the Chessground pieces. Only Chessground renders moving pieces. */}
       {board &&
@@ -101,8 +104,8 @@ export function Board(props: BoardProps) {
               const danger = checked && u?.kind === 'k' && u.side === turn
               const mark = !!dest && (prefs.markers || dest.skill)
               const hint = u
-                ? sideName(u.side) + (f?.name || names[u.kind]) + (u.spent ? '，技能已用' : '')
-                : '空格'
+                ? sideName(u.side) + ' ' + (f?.name || names[u.kind]) + (u.spent ? ', skill used' : '')
+                : 'empty'
               const classes = [
                 'sq',
                 (index + rank(index)) % 2 ? 'dark' : 'light',
@@ -121,7 +124,9 @@ export function Board(props: BoardProps) {
                   data-square={square(i)}
                   tabIndex={tabSquare === i ? 0 : -1}
                   onFocus={() => focusSquare(i)}
-                  aria-label={square(i) + ' ' + hint + (dest?.skill ? ' 技能落点' : dest ? ' 可走' : '')}
+                  aria-label={
+                    square(i) + ' ' + hint + (dest?.skill ? ' skill move' : dest ? ' legal move' : '')
+                  }
                   aria-pressed={selected === i}
                   onClick={(e) => {
                     if (e.detail === 0) ground.current?.choose(i)
@@ -169,7 +174,7 @@ export function Board(props: BoardProps) {
                       }
                     >
                       <strong>
-                        {f.name} · {u?.spent ? '已消耗' : f.once ? '限一次' : '常驻'}
+                        {f.name} · {u?.spent ? 'Used' : f.once ? 'Once' : 'Reusable'}
                       </strong>
                       {f.summary}
                     </span>

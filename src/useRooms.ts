@@ -106,7 +106,7 @@ export function useRooms() {
     try {
       ws = new WebSocket(endpoint)
     } catch {
-      forget('无法建立连接，请从联机站点打开游戏。')
+      forget('Could not connect. Open the hosted game to play online.')
       return
     }
     socket.current = ws
@@ -177,7 +177,7 @@ export function useRooms() {
         if (location.hash.startsWith('#room='))
           history.replaceState(null, '', location.pathname + location.search)
       } catch {
-        forget('无法读取房间数据，请刷新页面后重试。')
+        forget('Could not load the room. Refresh and try again.')
       }
     }
     ws.onclose = () => {
@@ -188,7 +188,7 @@ export function useRooms() {
       setBusy(false)
       sent.current = false
       if (!credentials.current) {
-        report('无法连接房间服务。请确认双方打开的是同一个联机站点。')
+        report('Could not reach the room server. Make sure both players are on the same site.')
         return
       }
       retry.current = window.setTimeout(

@@ -20,7 +20,15 @@ import {
   X,
 } from 'lucide-react'
 import { baseRules, details, forms, kinds, names, type Kind, type Loadout } from './rules'
-import { levels, type Level, type Computer, type Match, type Preferences, type Switch } from './match'
+import {
+  levels,
+  moveCount,
+  type Level,
+  type Computer,
+  type Match,
+  type Preferences,
+  type Switch,
+} from './match'
 import { recentGames, storeRecent, pack, unpack, type SavedGame } from './storage'
 import { sideName } from './game'
 import { playSound, setLevel, type Cue } from './audio'
@@ -49,26 +57,26 @@ export function Banner({
   const allowRoll = !online && magic && !match.result && match.frames.length === 1
   return (
     <div className="banner">
-      <h1>{magic ? '镜像对决' : '经典对弈'}</h1>
+      <h1>{magic ? 'Skill Chess' : 'Classic Chess'}</h1>
       <p>
-        {online ? '好友对战' : match.computer ? '人机对弈' : '本地双人'}
+        {online ? 'Play a Friend' : match.computer ? 'Vs. Computer' : 'Local Play'}
         <i />
-        {match.minutes ? match.minutes + ' 分钟' : '不限时'}
+        {match.minutes ? match.minutes + ' min' : 'Untimed'}
       </p>
       {children}
       {allowRoll && (
         <button
           type="button"
           className="roll"
-          aria-label="重新随机技能"
-          title="重新随机技能"
+          aria-label="Reroll Skills"
+          title="Reroll Skills"
           onClick={() => {
             onRoll()
             setRoll(roll + 1)
           }}
         >
           <Dices key={roll} className={roll ? 'spin' : ''} />
-          <span aria-live="polite">{notice ? '已重抽' : '重抽'}</span>
+          <span aria-live="polite">{notice ? 'Rerolled' : 'Reroll'}</span>
         </button>
       )}
     </div>
@@ -110,7 +118,7 @@ export function Powers({
                 {f?.name || names[k]}
                 {f && (
                   <small className={f.once && !(focus === k && spent) ? 'once' : ''}>
-                    {focus === k && spent ? '已用' : f.once ? '限一次' : '常驻'}
+                    {focus === k && spent ? 'Used' : f.once ? 'Once' : 'Reusable'}
                   </small>
                 )}
               </strong>
@@ -147,14 +155,14 @@ export function RecordPanel({
       {last === 0 ? (
         <div className="empty">
           <ScrollText size={38} />
-          走棋后将在这里记录棋谱
+          Moves will appear here
         </div>
       ) : (
         <>
           <div className="history-head">
-            <span>回合</span>
-            <span>白方</span>
-            <span>黑方</span>
+            <span>Move</span>
+            <span>White</span>
+            <span>Black</span>
           </div>
           <div ref={history} className="history-scroll">
             {Array.from({ length: Math.ceil(last / 2) }, (_, i) => (
@@ -175,19 +183,19 @@ export function RecordPanel({
         </>
       )}
       <div className="seek">
-        <button aria-label="初始局面" disabled={!cursor} onClick={() => seek(0)}>
+        <button aria-label="First Position" disabled={!cursor} onClick={() => seek(0)}>
           <ChevronsLeft />
         </button>
-        <button aria-label="上一步" disabled={!cursor} onClick={() => seek(cursor - 1)}>
+        <button aria-label="Previous Move" disabled={!cursor} onClick={() => seek(cursor - 1)}>
           <ChevronLeft />
         </button>
         <span>
           {cursor} / {last}
         </span>
-        <button aria-label="下一步" disabled={cursor === last} onClick={() => seek(cursor + 1)}>
+        <button aria-label="Next Move" disabled={cursor === last} onClick={() => seek(cursor + 1)}>
           <ChevronRight />
         </button>
-        <button aria-label="最新局面" disabled={cursor === last} onClick={() => seek(last)}>
+        <button aria-label="Latest Position" disabled={cursor === last} onClick={() => seek(last)}>
           <ChevronsRight />
         </button>
       </div>
@@ -224,7 +232,7 @@ export function Modal({
     >
       <div className="dialog-body">
         <h2>{title}</h2>
-        <button onClick={onClose} className="close icon" aria-label="关闭">
+        <button onClick={onClose} className="close icon" aria-label="Close">
           <X size={20} />
         </button>
         {children}
@@ -251,17 +259,19 @@ export function Guide({ kind, loadout }: { kind: Kind; loadout: Loadout }) {
           <div key={form.id} className={loadout?.[active].id === form.id ? 'chosen' : ''}>
             <div>
               <strong>
-                {form.name} {loadout?.[active].id === form.id && <em>本局</em>}
+                {form.name} {loadout?.[active].id === form.id && <em>In Play</em>}
               </strong>
               <p>
-                {form.once ? '每枚棋子限一次' : '常驻'} · {form.summary}。
+                {form.once ? 'Once per piece' : 'Reusable'} · {form.summary}.
               </p>
               {details[form.id] && <p>{details[form.id]}</p>}
             </div>
           </div>
         ))}
       </div>
-      <p className="muted">形态保留基础走法。技能占一步棋，发动后也必须确保己方王安全。</p>
+      <p className="muted">
+        Every form keeps its standard moves. Using a skill takes a turn, and your king must remain safe.
+      </p>
     </>
   )
 }
@@ -272,68 +282,86 @@ declare const __CHEESE_LICENSE__: string
 export function Help() {
   return (
     <div className="help">
-      <h3>开始对弈</h3>
+      <h3>Getting Started</h3>
       <p>
-        白方先行，点击棋子再点击目标格，或直接拖动棋子。也可以用方向键移动焦点，按回车选中或落子。将死对手的王即可获胜。
+        White moves first. Select a piece and its destination, or drag it directly. Use the arrow keys to
+        move around the board and Enter to select or move. Checkmate wins the game.
       </p>
       <p>
-        「新对局」可选同屏双人或人机对弈。和电脑对弈时，你可以选择执白或执黑。悔棋会退回自己上次落子前，自动翻转仅适用于本地双人对局。
+        Choose “New Game” to share a board or play the computer as White or Black. Undo returns you to your
+        previous turn. Auto-flip is available in local two-player games.
       </p>
       {location.protocol !== 'file:' && (
         <>
-          <h3>好友对战</h3>
+          <h3>Play a Friend</h3>
           <p>
-            两人打开同一个联机站点。房主点「好友对战」创建房间，另一人输入 6
-            位房间号加入。双方共享随机技能，白方先行。房间号只发给受邀好友。
+            Open the same site on both devices. Create a room under “Play a Friend” and share the six-digit
+            code with your friend. Both players get the same skills, and White moves first.
           </p>
           <p>
-            首步后由服务器计时。刷新当前标签页可重连，掉线超过 3
-            分钟判负。主动离开对局视为认输。终局后可邀请好友换边再战。
+            The server runs the clocks after the first move. Refresh this tab to reconnect. You forfeit
+            after three minutes offline or if you leave. A rematch swaps your colors.
           </p>
         </>
       )}
-      <p>开新局时，有走棋记录的旧局会自动保存在「我的对局」中，仅限本机当前浏览器。</p>
-      <p>在电脑上按住右键拖动画箭头，右键单击标记格子。再次画相同标记可以取消，按 Esc 清除全部标记。</p>
-      <h3>镜像对决</h3>
       <p>
-        每局为六类棋子各抽一种形态，双方共享这套规则。悬停棋子或点击技能列表查看详情。限次技能按单枚棋子计算，用完后棋子右下角会出现减号。第一步落子前，可以点击「重抽」更换本局技能。
+        When you start a new game, your previous game is saved to “My Games” in this browser if you made any
+        moves.
+      </p>
+      <p>
+        On desktop, right-drag to draw an arrow or right-click to mark a square. Repeat a mark to remove it,
+        or press Esc to clear all marks.
+      </p>
+      <h3>Skill Chess</h3>
+      <p>
+        Each game draws one form for each of the six piece types. Both players share the same forms. Hover
+        over a piece or open the Piece Guide for details. A minus sign shows that a piece has used its
+        one-use skill. In local play, you can reroll the skills before the first move.
       </p>
       <div className="legend">
-        <span>普通落点</span>
-        <span>技能落点</span>
-        <span>吃子</span>
+        <span>Regular move</span>
+        <span>Skill move</span>
+        <span>Capture</span>
       </div>
       <p>
-        金色菱形或金框表示技能，红圈表示可吃子。技能与走棋二选一。可吃子的技能也能将军，王不能进入这些受攻击的格子。
+        Gold diamonds and borders mark skill moves. Red rings mark captures. A skill takes the place of your
+        regular move and can give check if it can capture.
       </p>
-      <h3>特殊走法与终局</h3>
-      <p>王车易位时，王和车均未移动且中间无子，王不能处于、途经或落入被将的位置。选王走两格即可易位。</p>
+      <h3>Special Moves and Draws</h3>
       <p>
-        兵走两格后，对方仅在紧接的一手可向它经过的格子斜吃。兵抵达底线可升变为后、车、象或马，并获得相应形态。
-      </p>
-      <p>
-        无合法走法且未被将、三次重复局面、连续 50
-        回合未动兵且未吃子或只剩双王时自动和棋。经典模式还判断常见子力不足。
+        To castle, move the king two squares toward the rook. Neither piece may have moved, all squares
+        between them must be empty, and the king cannot start in, pass through, or end in check.
       </p>
       <p>
-        第一手落子后开始计时。超时判负，仅本地对局在回看棋谱、打开对话框或离开页面时暂停。悔棋恢复上一手的局面和时钟。
+        En passant is available on the turn immediately after a pawn advances two squares. A pawn reaching
+        the far rank promotes to a queen, rook, bishop, or knight and gains that piece type’s form.
+      </p>
+      <p>
+        The game is drawn on stalemate, threefold repetition, 50 moves per side without a pawn move or
+        capture, or when only the kings remain. Classic Chess also detects standard cases of insufficient
+        material.
+      </p>
+      <p>
+        The clocks start after the first move. Running out of time loses the game. Local games pause while
+        you review moves, open a dialog, or switch away from the page. Undo restores the previous position
+        and clocks.
       </p>
       <section className="source">
-        <strong>开源与许可</strong>
+        <strong>Source and Licenses</strong>
         <p>
-          棋盘使用{' '}
+          The board uses{' '}
           <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noreferrer">
             Chessground
           </a>
-          ，由 Lichess 团队开发。本项目采用 GPL-3.0-or-later 许可发布。
+          , developed by the Lichess team. This project is licensed under GPL-3.0-or-later.
         </p>
         <div className="links">
           <a href={__CHEESE_SOURCE__} download="cheese-source.zip">
             <Download />
-            下载本版源码
+            Download Source
           </a>
           <a href={__CHEESE_LICENSE__} download="licenses.txt">
-            许可与署名
+            Licenses and Credits
           </a>
         </div>
       </section>
@@ -360,17 +388,17 @@ export function Setup({
       <div className="opponents">
         <button aria-pressed={!solo} onClick={() => setSolo(false)}>
           <Users />
-          本地双人
+          Local Play
         </button>
         <button aria-pressed={solo} onClick={() => setSolo(true)}>
           <Bot />
-          人机对弈
+          Vs. Computer
         </button>
       </div>
       {solo && (
         <div className="bot-options">
           <div className="option-row">
-            <span>难度</span>
+            <span>Difficulty</span>
             <div className="segments">
               {levels.map((label, i) => (
                 <button key={i} aria-pressed={i === level} onClick={() => setLevel(i as Level)}>
@@ -380,32 +408,32 @@ export function Setup({
             </div>
           </div>
           <div className="option-row">
-            <span>我方</span>
+            <span>Play as</span>
             <div className="segments">
               <button aria-pressed={side === 'b'} onClick={() => setSide('b')}>
                 <Piece kind="k" side="w" />
-                执白
+                White
               </button>
               <button aria-pressed={side === 'w'} onClick={() => setSide('w')}>
                 <Piece kind="k" side="b" />
-                执黑
+                Black
               </button>
             </div>
           </div>
         </div>
       )}
-      <h3>对局模式</h3>
+      <h3>Game Mode</h3>
       <div className="mode-choices">
         <button className={magic ? 'picked' : ''} aria-pressed={magic} onClick={() => setMagic(true)}>
           <Zap />
-          镜像对决<small>随机形态，双方对称</small>
+          Skill Chess<small>Shared random skills</small>
         </button>
         <button className={magic ? '' : 'picked'} aria-pressed={!magic} onClick={() => setMagic(false)}>
           <Swords />
-          经典对弈<small>标准走法，无技能</small>
+          Classic Chess<small>Standard chess rules</small>
         </button>
       </div>
-      <h3>每方用时</h3>
+      <h3>Time per side</h3>
       <div className="times">
         {[5, 10, 15, 30, 0].map((t) => (
           <button
@@ -414,25 +442,25 @@ export function Setup({
             aria-pressed={t === minutes}
             onClick={() => setMinutes(t)}
           >
-            {t ? t + ' 分' : '不限时'}
+            {t ? t + ' min' : 'Untimed'}
           </button>
         ))}
       </div>
       <p className="setup-note">
         {match.frames.length > 1
-          ? '当前棋局将保存在「我的对局」。'
+          ? 'Your current game will be saved in “My Games.”'
           : solo
-            ? '电脑在本机计算走法，白方先行。'
+            ? 'The computer runs on this device. White moves first.'
             : magic
-              ? '每局重新抽取六种形态。'
-              : '白方先行。'}
+              ? 'Each game draws six new forms.'
+              : 'White moves first.'}
       </p>
       <button
         className="primary"
         onClick={() => onStart(magic, minutes, solo ? { side, level } : undefined)}
       >
         <Swords />
-        开始对局
+        Start Game
       </button>
     </div>
   )
@@ -474,7 +502,7 @@ export function Library({
       if (data.format !== 'cheese-game-v1') throw new Error()
       preview(unpack(data.game))
     } catch {
-      report('无法导入。请选择从本游戏导出的完整 JSON 棋局文件。')
+      report('Could not import this game. Choose a JSON file exported from this site.')
     }
   }
   function remove(i: number) {
@@ -488,15 +516,15 @@ export function Library({
       <div className="transfer">
         <button onClick={download}>
           <Download />
-          导出当前棋局
+          Export Game
         </button>
         <button onClick={() => file.current?.click()}>
           <Upload />
-          导入棋局
+          Import Game
         </button>
         <input
           ref={file}
-          aria-label="选择棋局文件"
+          aria-label="Choose game file"
           type="file"
           accept=".json,application/json"
           hidden
@@ -510,14 +538,15 @@ export function Library({
       {incoming && (
         <div className="incoming">
           <strong>
-            {incoming.match.frames[0].pos.loadout ? '镜像对决' : '经典对弈'} ·{' '}
-            {incoming.match.computer ? '人机对弈' : '本地双人'} · {incoming.match.frames.length - 1} 步
+            {incoming.match.frames[0].pos.loadout ? 'Skill Chess' : 'Classic Chess'} ·{' '}
+            {incoming.match.computer ? 'Vs. Computer' : 'Local Play'} ·{' '}
+            {moveCount(incoming.match.frames.length - 1)}
           </strong>
-          <p>已核对走法。导入后，当前已走过棋的对局会保存到下方列表。</p>
+          <p>Moves verified. Importing saves your current game below if you made any moves.</p>
           <div className="confirm">
-            <button onClick={() => preview(undefined)}>取消</button>
+            <button onClick={() => preview(undefined)}>Cancel</button>
             <button className="picked" onClick={() => onLoad(incoming, games)}>
-              确认导入
+              Confirm Import
             </button>
           </div>
         </div>
@@ -525,14 +554,14 @@ export function Library({
       {!games.length && (
         <div className="library-empty">
           <ScrollText />
-          <strong>还没有历史对局</strong>
-          <p>开始新对局时，走过棋的上一局会自动存到这里。</p>
+          <strong>No saved games</strong>
+          <p>Games with moves are saved here when you start a new one.</p>
         </div>
       )}
-      {games.length > 0 && <h3>最近对局</h3>}
+      {games.length > 0 && <h3>Recent Games</h3>}
       {games.map(({ match, at }, i) => {
         const { frames, computer, result } = match
-        const status = result ? (result.winner ? sideName(result.winner) + '胜' : '和棋') : '未结束'
+        const status = result ? (result.winner ? sideName(result.winner) + ' wins' : 'Draw') : 'In progress'
         return (
           <div key={at + '-' + i} className="archive-row">
             <button
@@ -547,55 +576,51 @@ export function Library({
               {computer ? <Bot /> : <Users />}
               <span>
                 <strong>
-                  {frames[0].pos.loadout ? '镜像对决' : '经典对弈'} ·{' '}
-                  {computer ? '电脑 ' + levels[computer.level] : '本地双人'}
+                  {frames[0].pos.loadout ? 'Skill Chess' : 'Classic Chess'} ·{' '}
+                  {computer ? 'Computer ' + levels[computer.level] : 'Local Play'}
                 </strong>
                 <small>
-                  {new Date(at).toLocaleString('zh-CN', {
+                  {new Date(at).toLocaleString('en-US', {
                     month: 'numeric',
                     day: 'numeric',
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: false,
                   })}{' '}
-                  · {frames.length - 1} 步 · {status}
+                  · {moveCount(frames.length - 1)} · {status}
                 </small>
               </span>
-              <em>{result ? '回看' : '继续'}</em>
+              <em>{result ? 'Review' : 'Resume'}</em>
             </button>
             {confirm === i ? (
               <div className="remove-confirm">
-                删除这局棋谱？
-                <button onClick={() => ask(-1)}>取消</button>
-                <button onClick={() => remove(i)}>确认删除</button>
+                Delete this game?
+                <button onClick={() => ask(-1)}>Cancel</button>
+                <button onClick={() => remove(i)}>Delete Game</button>
               </div>
             ) : (
-              <button
-                aria-label={'删除第 ' + (i + 1) + ' 局'}
-                className="remove-save"
-                onClick={() => ask(i)}
-              >
+              <button aria-label={'Delete game ' + (i + 1)} className="remove-save" onClick={() => ask(i)}>
                 <Trash2 />
               </button>
             )}
           </div>
         )
       })}
-      <p className="muted">仅保存在当前浏览器，最多保留最近 8 局。清除网站数据会删除这些记录。</p>
+      <p className="muted">This browser keeps up to eight recent games. Clearing site data removes them.</p>
     </div>
   )
 }
 
 const themes = [
-  ['sage', '鼠尾草', '#7c9985', '#edeedb'],
-  ['olive', '经典绿', '#779556', '#eeeed2'],
-  ['ocean', '海盐蓝', '#6991aa', '#e0e8ed'],
-  ['wood', '胡桃木', '#ae7c5a', '#f3d9b4'],
+  ['sage', 'Sage', '#7c9985', '#edeedb'],
+  ['olive', 'Olive', '#779556', '#eeeed2'],
+  ['ocean', 'Ocean', '#6991aa', '#e0e8ed'],
+  ['wood', 'Walnut', '#ae7c5a', '#f3d9b4'],
 ]
 const tests: [Cue, string][] = [
-  ['move', '走子'],
-  ['capture', '吃子'],
-  ['skill', '技能'],
+  ['move', 'Move'],
+  ['capture', 'Capture'],
+  ['skill', 'Skill'],
 ]
 export function Settings({
   online,
@@ -609,15 +634,15 @@ export function Settings({
   change: (next: Preferences) => void
 }) {
   const labels: Record<Exclude<Switch, 'sound'>, string> = {
-    markers: '普通走法提示',
-    coords: '棋盘坐标',
-    animation: '移动动画',
-    autoFlip: '每步后自动翻转棋盘',
+    markers: 'Show legal moves',
+    coords: 'Board coordinates',
+    animation: 'Piece animations',
+    autoFlip: 'Auto-flip board',
   }
   const level = prefs.sound ? prefs.volume : 0
   return (
     <div className="settings">
-      <h3>棋盘配色</h3>
+      <h3>Board Colors</h3>
       <div className="themes">
         {themes.map(([key, name, c1, c2]) => (
           <button
@@ -637,14 +662,14 @@ export function Settings({
           </button>
         ))}
       </div>
-      <h3>落子音效</h3>
+      <h3>Sound Effects</h3>
       <div className="volume">
-        <button onClick={() => toggle('sound')} aria-label={level ? '静音' : '恢复声音'}>
+        <button onClick={() => toggle('sound')} aria-label={level ? 'Mute' : 'Unmute'}>
           {level ? <Volume2 /> : <VolumeX />}
         </button>
         <input
           type="range"
-          aria-label="音量"
+          aria-label="Volume"
           min={0}
           max={100}
           value={level}
@@ -660,9 +685,14 @@ export function Settings({
       </div>
       <div className="samples">
         {tests.map(([cue, label]) => (
-          <button key={cue} disabled={!level} onClick={() => playSound(cue, level)}>
+          <button
+            key={cue}
+            aria-label={'Preview ' + label.toLowerCase() + ' sound'}
+            disabled={!level}
+            onClick={() => playSound(cue, level)}
+          >
             <Volume2 />
-            试听{label}
+            {label}
           </button>
         ))}
       </div>

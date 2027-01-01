@@ -21,7 +21,7 @@ export type Move = {
 export type Result = { winner?: Side; reason: string }
 
 export const opposite = (s: Side): Side => (s === 'w' ? 'b' : 'w')
-export const sideName = (s: Side) => (s === 'w' ? '白方' : '黑方')
+export const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black')
 export const square = (i: number) => 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8))
 const row = (i: number) => Math.floor(i / 8)
 const home = (s: Side) => (s === 'w' ? 7 : 0)
@@ -270,11 +270,11 @@ export function insufficient(p: Position) {
 }
 
 export function adjudicate(p: Position, moves: Move[], previousKeys: string[]): Result | null {
-  if (!moves.length) return inCheck(p) ? { winner: opposite(p.turn), reason: '将死' } : { reason: '逼和' }
-  if (insufficient(p)) return { reason: '子力不足' }
-  if (p.halfmoves >= 100) return { reason: '五十回合规则' }
+  if (!moves.length) return inCheck(p) ? { winner: opposite(p.turn), reason: 'Checkmate' } : { reason: 'Stalemate' }
+  if (insufficient(p)) return { reason: 'Insufficient material' }
+  if (p.halfmoves >= 100) return { reason: 'Fifty-move rule' }
   const current = key(p, moves)
-  if (previousKeys.filter((k) => k === current).length >= 2) return { reason: '三次重复局面' }
+  if (previousKeys.filter((k) => k === current).length >= 2) return { reason: 'Threefold repetition' }
   return null
 }
 

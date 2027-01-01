@@ -32,7 +32,7 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
       setHint('')
       window.setTimeout(() => copiedTo(''), 1800)
     } catch {
-      setHint('复制失败，请选中房间号手动复制。')
+      setHint('Could not copy. Select the room code and copy it manually.')
     }
   }
   if (room) {
@@ -41,89 +41,95 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
     return (
       <div className="room-card">
         <div className="room-code">
-          <span>房间号</span>
+          <span>Room code</span>
           <strong data-testid="room-code">{room.code}</strong>
-          <button aria-label="复制房间号" onClick={() => copy(room.code, 'code')}>
+          <button aria-label="Copy room code" onClick={() => copy(room.code, 'code')}>
             {copied === 'code' ? <Check /> : <Copy />}
-            {copied === 'code' ? '已复制' : '复制'}
+            {copied === 'code' ? 'Copied' : 'Copy'}
           </button>
         </div>
         <div className="seat-row">
           <span>
             <Piece kind="k" side={room.side} />
-            你执{room.side === 'w' ? '白' : '黑'}
+            You play {sideName(room.side)}
           </span>
           <span>
             <Zap />
-            镜像对决
+            Skill Chess
           </span>
-          <span>{room.match.minutes ? room.match.minutes + ' 分钟' : '不限时'}</span>
+          <span>{room.match.minutes ? room.match.minutes + ' min' : 'Untimed'}</span>
         </div>
         <div className="connection" role="status">
           {!connected ? (
             <>
               <WifiOff />
-              正在重新连接…
+              Reconnecting…
             </>
           ) : room.ready ? (
             room.match.result ? (
-              '本局已结束'
+              'Game over'
             ) : room.peer ? (
-              '好友已连接'
+              'Friend connected'
             ) : (
-              '好友已断线，座位保留 3 分钟'
+              'Friend disconnected. Their seat is held for 3 minutes.'
             )
           ) : (
             <>
               <i />
-              等待好友加入
+              Waiting for a friend
             </>
           )}
         </div>
         {!room.ready && (
           <>
-            <p>好友打开同一个站点，点「好友对战」，输入上方房间号即可开始。房间等待时间为 30 分钟。</p>
+            <p>
+              Ask your friend to open this site and enter the code under “Play a Friend.” The room stays
+              open for 30 minutes.
+            </p>
             {local ? (
-              <p className="local-tip">你打开的是本机地址。其他设备需使用服务器启动时显示的局域网地址。</p>
+              <p className="local-tip">
+                This address works on this device only. To join from your local network, use the address
+                shown in the server terminal.
+              </p>
             ) : (
               <button className="primary" onClick={() => copy(link.href, 'link')}>
                 {copied === 'link' ? <Check /> : <Link2 />}
-                {copied === 'link' ? '链接已复制' : '复制邀请链接'}
+                {copied === 'link' ? 'Link copied' : 'Copy invite link'}
               </button>
             )}
           </>
         )}
         {room.ready && !room.match.result && (
           <p>
-            你是{sideName(room.side)}
-            ，白方先行。首步后服务器持续计时，刷新页面可自动回到原座位。双方均不能单独悔棋或重抽技能。
+            White moves first. The server runs the clocks after the first move. Refresh this tab to
+            reconnect. Online games have no undo or skill rerolls.
           </p>
         )}
         {hint && <p role="alert">{hint}</p>}
         <button className="leave-link" onClick={exit}>
           <LogOut />
-          {!room.ready ? '解散房间' : '离开房间'}
+          {!room.ready ? 'Close Room' : 'Leave Room'}
         </button>
       </div>
     )
   }
   return (
     <div className="setup friends">
-      <p className="room-intro">每局随机抽取 6 种技能，双方共享。</p>
+      <p className="room-intro">Both players share the same six randomly selected skills.</p>
       <div className="bot-options">
         <div className="option-row">
-          <span>我方</span>
+          <span>Play as</span>
           <div className="segments">
             {(['w', 'b'] as const).map((s) => (
               <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>
                 <Piece kind="k" side={s} />
-                {s === 'w' ? '执白' : '执黑'}
+                {sideName(s)}
               </button>
             ))}
           </div>
         </div>
       </div>
-      <h3>每方用时</h3>
+      <h3>Time per side</h3>
       <div className="times">
         {roomTimes.map((t) => (
           <button
@@ -132,7 +138,7 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
             aria-pressed={minutes === t}
             onClick={() => setMinutes(t)}
           >
-            {t ? t + ' 分' : '不限时'}
+            {t ? t + ' min' : 'Untimed'}
           </button>
         ))}
       </div>
@@ -145,15 +151,15 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
         }}
       >
         <Plus />
-        创建房间
+        Create Room
       </button>
-      <div className="room-divider">或输入好友的房间号</div>
+      <div className="room-divider">Or enter a room code</div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           if (busy) return
           if (!roomCode.test(code)) {
-            setHint('请输入正确的 6 位房间号。')
+            setHint('Enter a valid 6-digit room code.')
             return
           }
           setHint('')
@@ -161,8 +167,8 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
         }}
       >
         <input
-          aria-label="房间号"
-          placeholder="6 位房间号"
+          aria-label="Room code"
+          placeholder="6-digit code"
           inputMode="numeric"
           autoComplete="off"
           value={code}
@@ -173,7 +179,7 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
               // Read the invite fragment before filtering digits from a LAN address.
               const invitedCode = hash === -1 ? undefined : invitation(text.slice(hash))
               input(invitedCode ?? '')
-              setHint(invitedCode ? '' : '请输入正确的 6 位房间号。')
+              setHint(invitedCode ? '' : 'Enter a valid 6-digit room code.')
               return
             }
             input(text.replace(/\D/g, '').slice(0, 6))
@@ -182,14 +188,10 @@ export function Friends({ network, exit }: { network: Network; exit: () => void 
         />
         <button disabled={busy}>
           <UsersRound />
-          加入房间
+          Join
         </button>
       </form>
-      {busy ? (
-        <p role="status">正在连接房间服务…</p>
-      ) : (
-        (hint || error) && <p role="alert">{hint || error}</p>
-      )}
+      {busy ? <p role="status">Connecting…</p> : (hint || error) && <p role="alert">{hint || error}</p>}
     </div>
   )
 }

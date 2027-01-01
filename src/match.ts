@@ -14,7 +14,7 @@ import { roll, type Loadout } from './rules.ts'
 
 export type Clock = { w: number; b: number }
 export type Frame = { pos: Position; move?: Move; label?: string; key: string; time: Clock }
-export const levels = ['入门', '标准', '挑战'] as const
+export const levels = ['Easy', 'Standard', 'Hard'] as const
 export type Level = 0 | 1 | 2
 export type Computer = { side: Side; level: Level }
 export type Match = {
@@ -69,3 +69,5 @@ export function format(ms: number) {
   const secs = Math.ceil(Math.max(0, ms) / 1000)
   return [Math.floor(secs / 60), secs % 60].map((v) => String(v).padStart(2, '0')).join(':')
 }
+
+export const moveCount = (count: number) => count + (count === 1 ? ' move' : ' moves')

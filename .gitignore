@@ -7,8 +7,10 @@ release/
 .env*
 !.env.example
 
-# Local test suite and artwork from the previous interface.
+# Local test suite and assets from the previous interface.
 /tests/
 /src/assets/
 /src/media/knights.webp
 /src/media/players.webp
+/src/media/han.woff2
+/src/media/OFL-noto.txt

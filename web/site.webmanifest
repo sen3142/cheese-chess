@@ -1,8 +1,8 @@
 {
-  "name": "cheese.com · 技能国际象棋",
+  "name": "cheese.com · Skill Chess",
   "short_name": "cheese.com",
-  "lang": "zh-CN",
-  "description": "随机棋子技能，好友房间、挑战电脑或同屏对弈。",
+  "lang": "en",
+  "description": "Chess with randomized piece skills. Play a friend online, challenge the computer, or share a board.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

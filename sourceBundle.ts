@@ -13,7 +13,6 @@ function licenseText() {
     ...['react', 'react-dom', 'scheduler', 'lucide-react', 'fflate', 'ws'].map(
       (id) => 'node_modules/' + id + '/LICENSE',
     ),
-    'src/media/OFL-noto.txt',
     'src/media/OFL-nunito.txt',
   ]
   return Buffer.from(
@@ -49,7 +48,7 @@ function archive() {
     }
   }
   include('src', /^[\w.-]+\.(tsx?|css|svg)$/)
-  include('src/media', /^(?:[\w-]+\.(wav|woff2)|OFL-[\w-]+\.txt|CREDITS\.md)$/)
+  include('src/media', /^(?:[\w-]+\.wav|nunito\.woff2|OFL-nunito\.txt|CREDITS\.md)$/)
   include('scripts', /^package\.mjs$/)
   include('server', /^[\w.-]+\.ts$/)
   include('web', /^(?:robots\.txt|site\.webmanifest|_headers)$/)

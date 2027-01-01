@@ -44,8 +44,15 @@ export function pack({ match, time, at }: SavedGame): RecordV2 {
   }
 }
 function valid(ok: unknown): asserts ok {
-  if (!ok) throw new Error('无法还原棋局')
+  if (!ok) throw new Error('Could not restore the game')
 }
+
+// Earlier saves stored these three results as Chinese display strings.
+const manualResults = [
+  ['Resignation', '认输'],
+  ['Time expired', '超时'],
+  ['Disconnect timeout', '断线超时'],
+] as const
 function loadout(ids: Skill[] | null): Loadout {
   if (ids === null) return null
   valid(Array.isArray(ids) && ids.length === kinds.length)
@@ -81,11 +88,11 @@ export function unpack(input: unknown): SavedGame {
     match = advance(match, move, checkTime({ w, b }, minutes))
   }
   if (!match.result && result) {
-    valid(
-      (result.winner === 'w' || result.winner === 'b') &&
-        (result.reason === '认输' || result.reason === '超时' || result.reason === '断线超时'),
-    )
-    match.result = { winner: result.winner, reason: result.reason }
+    const reason = manualResults.find(
+      ([label, legacy]) => result.reason === label || result.reason === legacy,
+    )?.[0]
+    valid((result.winner === 'w' || result.winner === 'b') && reason)
+    match.result = { winner: result.winner, reason }
   }
   return { at, match, time: checkTime(time, minutes) }
 }
@@ -141,7 +148,9 @@ export function loadGame(): SavedGame & { issue?: string } {
     return {
       ...fresh(),
       issue:
-        e instanceof DOMException ? '当前浏览器无法保存进度。' : '上次存档无法读取，已为你打开新棋局。',
+        e instanceof DOMException
+          ? 'This browser could not save your game.'
+          : 'Could not load the last saved game. A new game is ready.',
     }
   }
 }

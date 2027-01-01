@@ -51,11 +51,11 @@ npm.cmd start
 
 ```powershell
 npm.cmd ci
-npm.cmd run check
+npm.cmd run build:web
 npm.cmd run preview -- --host 127.0.0.1
 ```
 
-`check` 包含单元测试、类型检查、两种构建以及与浏览器交互的测试。浏览器测试默认使用本机 Edge，也可在已安装 Chrome 的电脑上设置 `$env:BROWSER_CHANNEL = 'chrome'`。在没有浏览器的构建环境中可以分别运行 `npm test` 和 `npm run build:web`。
+有本机 `tests/` 目录时，可用 `npm.cmd run check` 运行单元测试、两种构建和浏览器测试。浏览器默认使用 Edge，也可设置 `$env:BROWSER_CHANNEL = 'chrome'`。部署所需的类型检查已包含在 `build:web` 中。
 
 更新代码后，执行 `npm run release` 同时生成联机包和静态包。每次更新联机包后请在没有进行中对局时重启服务。
 

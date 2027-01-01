@@ -56,7 +56,7 @@
 | `npm.cmd run check` | 依次运行单元测试、两种构建及浏览器测试 |
 | `npm.cmd run test:browser` | 构建并用本机 Edge 检查桌面拖放、模拟触屏、音效播放与存档恢复，逐一验证全部 18 种技能，测试两位玩家进房、重连与再战，截图保存到 .checks |
 
-浏览器测试默认使用 Edge，已安装 Chrome 的环境可以先设置 `$env:BROWSER_CHANNEL = 'chrome'`。
+测试命令需要本机的 `tests/` 目录。GitHub 仓库和站点源码包保留构建与运行所需文件。浏览器测试默认使用 Edge，已安装 Chrome 的环境可以先设置 `$env:BROWSER_CHANNEL = 'chrome'`。
 
 `server/index.ts` 提供网站，`server/rooms.ts` 负责房间协议和裁定。`src/useRooms.ts` 管理房间连接和恢复，`src/Friends.tsx` 提供建房和加房界面。棋子和技能文案位于 `src/rules.ts`，合法走法和将军判定在 `src/game.ts`，棋谱和存档分别在 `src/match.ts` 与 `src/storage.ts`。电脑走棋的搜索在 `src/computer.ts`，后台任务由 `src/useComputer.ts` 管理。`src/ground.ts` 把引擎的合法走法交给 Chessground 处理点选、拖放和动画。最终局面、换位、复活、升变及技能消耗由原引擎决定。`src/Board.tsx` 展示技能提示和棋盘坐标，并提供键盘操作。音效播放位于 `src/audio.ts`。插画、音效和字体信息见[素材清单](src/media/CREDITS.md)。
 

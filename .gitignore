@@ -6,3 +6,9 @@ dist-web/
 release/
 .env*
 !.env.example
+
+# Local test suite and artwork from the previous interface.
+/tests/
+/src/assets/
+/src/media/knights.webp
+/src/media/players.webp

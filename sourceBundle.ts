@@ -49,10 +49,9 @@ function archive() {
     }
   }
   include('src', /^[\w.-]+\.(tsx?|css|svg)$/)
-  include('src/media', /^(?:[\w-]+\.(wav|webp|woff2)|OFL-[\w-]+\.txt|CREDITS\.md)$/)
+  include('src/media', /^(?:[\w-]+\.(wav|woff2)|OFL-[\w-]+\.txt|CREDITS\.md)$/)
   include('scripts', /^package\.mjs$/)
   include('server', /^[\w.-]+\.ts$/)
-  include('tests', /^[\w.-]+\.(mjs|ts)$/)
   include('web', /^(?:robots\.txt|site\.webmanifest|_headers)$/)
   include(dependency + '/src', /\.ts$/, 'vendor/chessground/src')
   for (const file of ['LICENSE', 'package.json', 'README.md', 'assets/chessground.base.css'])
